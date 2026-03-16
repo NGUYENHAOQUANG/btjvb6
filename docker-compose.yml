@@ -1,0 +1,43 @@
+services:
+  mysql-db:
+    image: mysql:8.0
+    container_name: mysql-db
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: e-commerce
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  spring-app:
+    image: hquang123/btvnjs-backend:latest
+    build:
+      context: ./webdemo
+      dockerfile: Dockerfile
+    container_name: spring-app
+    depends_on:
+      - mysql-db
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/e-commerce?useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=rootpassword
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
+    volumes:
+      - ./uploads:/app/uploads
+
+  frontend:
+    image: hquang123/btvnjs-frontend:latest
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: spring-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - spring-app
+
+volumes:
+  mysql_data:

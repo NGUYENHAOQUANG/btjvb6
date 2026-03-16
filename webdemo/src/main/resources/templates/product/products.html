@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Danh Sách Sản Phẩm | ProductManager</title>
     <style>
+      /* ... giữ nguyên style cũ ... */
       *,
       *::before,
       *::after {
@@ -41,20 +42,31 @@
       }
       nav .nav-links {
         display: flex;
+        align-items: center;
         gap: 0.5rem;
       }
-      nav .nav-links a {
+      nav .nav-links a, nav .nav-links button {
         color: #a8b2d8;
         text-decoration: none;
         padding: 0.4rem 1rem;
         border-radius: 6px;
         font-size: 0.9rem;
         transition: all 0.2s;
+        background: none;
+        border: none;
+        cursor: pointer;
       }
       nav .nav-links a:hover,
       nav .nav-links a.active {
         color: #fff;
         background: rgba(233, 69, 96, 0.2);
+      }
+      .user-info {
+        color: #fff;
+        font-size: 0.85rem;
+        margin-right: 1rem;
+        padding-right: 1rem;
+        border-right: 1px solid rgba(255,255,255,0.2);
       }
 
       .container {
@@ -232,15 +244,22 @@
     <nav>
       <a class="brand" href="/products">🛒 ProductManager</a>
       <div class="nav-links">
+        <span class="user-info" sec:authorize="isAuthenticated()">
+          Chào, <strong sec:authentication="name">User</strong> 
+          (<span sec:authentication="principal.authorities">Role</span>)
+        </span>
         <a href="/" class="active">Home</a>
         <a href="/products">Products</a>
+        <form th:action="@{/logout}" method="post" style="display: inline;" sec:authorize="isAuthenticated()">
+          <button type="submit">Đăng xuất</button>
+        </form>
       </div>
     </nav>
 
     <div class="container">
       <div class="page-header">
         <h1>📦 Danh Sách Sản Phẩm</h1>
-        <a href="/products/create" class="btn btn-primary">
+        <a href="/products/create" class="btn btn-primary" sec:authorize="hasRole('ADMIN')">
           ＋ Thêm Sản Phẩm Mới
         </a>
       </div>
@@ -249,7 +268,7 @@
         <!-- Empty state -->
         <div th:if="${#lists.isEmpty(products)}" class="empty-state">
           <div class="icon">📭</div>
-          <p>Chưa có sản phẩm nào. <a href="/products/create">Thêm ngay!</a></p>
+          <p>Chưa có sản phẩm nào. <a href="/products/create" sec:authorize="hasRole('ADMIN')">Thêm ngay!</a></p>
         </div>
 
         <!-- Product table -->
@@ -261,76 +280,28 @@
               <th>Giá (VNĐ)</th>
               <th>Hình Ảnh</th>
               <th>Loại Danh Mục</th>
-              <th>Hành Động</th>
+              <th sec:authorize="hasRole('ADMIN')">Hành Động</th>
             </tr>
           </thead>
           <tbody>
             <tr th:each="product, iterStat : ${products}">
-              <!-- STT -->
               <td class="row-num" th:text="${iterStat.count}">1</td>
-
-              <!-- Tên sản phẩm -->
-              <td class="product-name" th:text="${product.name}">
-                Tên sản phẩm
-              </td>
-
-              <!-- Giá -->
+              <td class="product-name" th:text="${product.name}">Tên sản phẩm</td>
               <td class="product-price">
-                <span
-                  th:text="${#numbers.formatInteger(product.price, 1, 'COMMA')}"
-                  >0</span
-                >
+                <span th:text="${#numbers.formatInteger(product.price, 1, 'COMMA')}">0</span>
               </td>
-
-              <!-- Hình ảnh -->
               <td>
-                <img
-                  th:if="${product.image != null and !product.image.isEmpty()}"
-                  th:src="@{/uploads/{img}(img=${product.image})}"
-                  class="product-img"
-                  th:alt="${product.name}"
-                />
-                <div
-                  th:unless="${product.image != null and !product.image.isEmpty()}"
-                  class="no-image"
-                >
-                  No Image
-                </div>
+                <img th:if="${product.image != null and !product.image.isEmpty()}" th:src="@{/uploads/{img}(img=${product.image})}" class="product-img" th:alt="${product.name}" />
+                <div th:unless="${product.image != null and !product.image.isEmpty()}" class="no-image">No Image</div>
               </td>
-
-              <!-- Loại danh mục -->
               <td>
-                <span
-                  th:if="${product.category != null}"
-                  th:text="${product.category.name}"
-                  th:classappend="${product.category.name == 'Laptop' ? 'badge badge-laptop' : (product.category.name == 'Smartphone' ? 'badge badge-phone' : 'badge badge-other')}"
-                  class="badge"
-                  >Category</span
-                >
-                <span
-                  th:unless="${product.category != null}"
-                  class="badge badge-other"
-                  >N/A</span
-                >
+                <span th:if="${product.category != null}" th:text="${product.category.name}" th:classappend="${product.category.name == 'Laptop' ? 'badge badge-laptop' : (product.category.name == 'Smartphone' ? 'badge badge-phone' : 'badge badge-other')}" class="badge">Category</span>
+                <span th:unless="${product.category != null}" class="badge badge-other">N/A</span>
               </td>
-
-              <!-- Hành động -->
-              <td>
+              <td sec:authorize="hasRole('ADMIN')">
                 <div class="action-group">
-                  <a
-                    th:href="@{/products/edit/{id}(id=${product.id})}"
-                    class="btn btn-warning btn-sm"
-                    >✏️ Sửa</a
-                  >
-                  <a
-                    th:href="@{/products/delete/{id}(id=${product.id})}"
-                    class="btn btn-danger btn-sm"
-                    onclick="
-                      return confirm('Bạn có chắc muốn xóa sản phẩm này?');
-                    "
-                  >
-                    🗑 Xóa
-                  </a>
+                  <a th:href="@{/products/edit/{id}(id=${product.id})}" class="btn btn-warning btn-sm">✏️ Sửa</a>
+                  <a th:href="@{/products/delete/{id}(id=${product.id})}" class="btn btn-danger btn-sm" onclick="return confirm('Bạn có chắc muốn xóa sản phẩm này?');">🗑 Xóa</a>
                 </div>
               </td>
             </tr>
@@ -338,7 +309,6 @@
         </table>
       </div>
     </div>
-
     <footer>© 2025 – Phát triển ứng dụng với J2EE</footer>
   </body>
 </html>
