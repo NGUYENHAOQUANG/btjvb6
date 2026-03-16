@@ -2,7 +2,7 @@ name: Build and Push Docker Image
 
 on:
   push:
-    branches: [ "main" ] # Sẽ chạy mỗi khi bạn push code lên nhánh main
+    branches: [ "main" ]
 
 jobs:
   build-and-push:
@@ -21,7 +21,9 @@ jobs:
       - name: Build and push Docker image
         uses: docker/build-push-action@v5
         with:
-          context: .
+          # Chỉ đường dẫn vào thư mục webdemo vì Dockerfile nằm ở đó
+          context: ./webdemo 
+          # File Dockerfile nằm ngay trong webdemo
+          file: ./webdemo/Dockerfile 
           push: true
-          # Sẽ đẩy lên Docker Hub với tên repo là btjvb6
           tags: ${{ secrets.DOCKER_USERNAME }}/btjvb6:latest
